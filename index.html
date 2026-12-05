@@ -58,6 +58,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
     }
 
     .brand-title {
@@ -72,17 +74,35 @@
       color: var(--yellow);
     }
 
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
     .pill-toggle {
-      font-size: 0.72rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
       font-weight: 700;
-      letter-spacing: 0.08em;
-      padding: 0.3rem 0.75rem;
+      letter-spacing: 0.06em;
+      padding: 0.28rem 0.65rem;
       border-radius: 999px;
       border: 1.5px solid var(--yellow);
       color: var(--yellow);
       background: var(--yellow-dim);
       cursor: pointer;
       text-transform: uppercase;
+    }
+
+    .pill-secondary {
+      border-color: rgba(255, 255, 255, 0.22);
+      color: var(--text);
+      background: rgba(24, 24, 27, 0.85);
+    }
+
+    .pill-secondary:hover {
+      border-color: var(--yellow);
+      color: var(--yellow);
     }
 
     .hero-display {
@@ -216,7 +236,6 @@
       transition: border-color 1.4s ease, box-shadow 1.4s ease, transform 0.15s ease;
     }
 
-    /* Timer fill overlay inside each card */
     .key-fill {
       position: absolute;
       inset: 0 auto 0 0;
@@ -384,7 +403,12 @@
       <div class="brand">
         <div class="brand-title">START<span>AWAKE</span></div>
       </div>
-      <button class="pill-toggle" onclick="toggleAddBar()" id="toggleBtn">+ LINK</button>
+      <div class="top-actions">
+        <button class="pill-toggle pill-secondary" onclick="exportSites()">EXPORT</button>
+        <button class="pill-toggle pill-secondary" onclick="triggerImport()">IMPORT</button>
+        <button class="pill-toggle" onclick="toggleAddBar()" id="toggleBtn">+ LINK</button>
+        <input type="file" id="importFile" accept="application/json,.json" style="display:none" onchange="handleImport(event)">
+      </div>
     </div>
 
     <div class="hero-display">
@@ -415,6 +439,65 @@
     function save() {
       localStorage.setItem('startawake_sites', JSON.stringify(sites));
       render();
+    }
+
+    function exportSites() {
+      const payload = JSON.stringify(sites, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'startawake-links.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      updateHero('EXP', '', `EXPORTED ${sites.length} LINK(S) TO JSON`);
+    }
+
+    function triggerImport() {
+      document.getElementById('importFile').click();
+    }
+
+    function handleImport(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '[]'));
+          const items = Array.isArray(parsed) ? parsed : parsed.sites;
+          if (!Array.isArray(items)) throw new Error('Invalid format');
+
+          let added = 0;
+          const existingUrls = new Set(sites.map(s => s.url.trim().toLowerCase()));
+
+          items.forEach((item, index) => {
+            if (!item || typeof item.url !== 'string') return;
+            const cleanUrl = item.url.trim();
+            if (!cleanUrl || existingUrls.has(cleanUrl.toLowerCase())) return;
+            const cleanName = (typeof item.name === 'string' && item.name.trim())
+              ? item.name.trim()
+              : `LINK ${sites.length + index + 1}`;
+            sites.push({
+              id: Date.now() + index + Math.floor(Math.random() * 1000),
+              name: cleanName,
+              url: cleanUrl
+            });
+            existingUrls.add(cleanUrl.toLowerCase());
+            added++;
+          });
+
+          save();
+          updateHero('IMP', '', `IMPORTED ${added} NEW LINK(S)`);
+        } catch (err) {
+          updateHero('ERR', '', 'INVALID JSON BACKUP FILE');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
     }
 
     function toggleAddBar() {
@@ -453,7 +536,7 @@
       row.classList.remove('filling', 'awake', 'fading');
       fill.style.width = '0%';
       fill.style.opacity = '1';
-      void row.offsetWidth; // force reflow so re-clicking restarts cleanly
+      void row.offsetWidth;
     }
 
     function scheduleFadeBack(id, row, statusEl, defaultSub) {
