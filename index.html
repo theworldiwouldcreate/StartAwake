@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>On-Demand Service Waker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 600px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    .add-form {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    input {
+      background: var(--card);
+      border: 1px solid #334155;
+      color: var(--text);
+      padding: 0.6rem 0.8rem;
+      border-radius: 6px;
+      flex: 1;
+      min-width: 140px;
+    }
+    button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 0.6rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: opacity 0.2s;
+    }
+    button:hover:not(:disabled) { opacity: 0.9; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .grid {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .site-card {
+      background: var(--card);
+      padding: 1rem;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      border: 1px solid #334155;
+    }
+    .site-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      overflow: hidden;
+      flex: 1;
+    }
+    .site-name { font-weight: 600; font-size: 1.05rem; }
+    .site-url { color: var(--muted); font-size: 0.8rem; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+    .actions { display: flex; gap: 0.5rem; align-items: center; flex-shrink: 0; }
+    .status-badge {
+      font-size: 0.75rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      background: #334155;
+      color: var(--muted);
+      min-width: 72px;
+      text-align: center;
+    }
+    .status-waking { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+    .status-awake { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+    .btn-del { background: transparent; color: var(--danger); padding: 0.4rem; }
+    .btn-open { background: #334155; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h2>⚡ On-Demand Waker</h2>
+  </div>
+
+  <form class="add-form" onsubmit="addSite(event)">
+    <input type="text" id="siteName" placeholder="Name (e.g. Render Addon)" required>
+    <input type="url" id="siteUrl" placeholder="https://your-app.onrender.com" required>
+    <button type="submit">Add</button>
+  </form>
+
+  <div class="grid" id="siteList"></div>
+
+  <script>
+    let sites = JSON.parse(localStorage.getItem('ondemand_sites')) || [];
+
+    function save() {
+      localStorage.setItem('ondemand_sites', JSON.stringify(sites));
+      render();
+    }
+
+    function addSite(e) {
+      e.preventDefault();
+      const name = document.getElementById('siteName').value.trim();
+      const url = document.getElementById('siteUrl').value.trim();
+      sites.push({ id: Date.now(), name, url });
+      document.getElementById('siteName').value = '';
+      document.getElementById('siteUrl').value = '';
+      save();
+    }
+
+    function deleteSite(id) {
+      sites = sites.filter(s => s.id !== id);
+      save();
+    }
+
+    async function wakeSite(id) {
+      const site = sites.find(s => s.id === id);
+      const badge = document.getElementById(`status-${id}`);
+      const btn = document.getElementById(`btn-${id}`);
+
+      const start = Date.now();
+      badge.textContent = '0s / ~30s';
+      badge.className = 'status-badge status-waking';
+      btn.disabled = true;
+
+      const timer = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - start) / 1000);
+        badge.textContent = `${elapsed}s / ~30s`;
+      }, 1000);
+
+      try {
+        await fetch(site.url, { mode: 'no-cors', cache: 'no-store' });
+        clearInterval(timer);
+        const sec = ((Date.now() - start) / 1000).toFixed(1);
+        badge.textContent = `Awake (${sec}s)`;
+        badge.className = 'status-badge status-awake';
+      } catch (err) {
+        clearInterval(timer);
+        badge.textContent = 'Check URL';
+        badge.className = 'status-badge';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function render() {
+      const list = document.getElementById('siteList');
+      list.innerHTML = sites.map(site => `
+        <div class="site-card">
+          <div class="site-info">
+            <span class="site-name">${site.name}</span>
+            <span class="site-url">${site.url}</span>
+          </div>
+          <div class="actions">
+            <span id="status-${site.id}" class="status-badge">Sleeping</span>
+            <button id="btn-${site.id}" onclick="wakeSite(${site.id})">Wake</button>
+            <a href="${site.url}" target="_blank" rel="noopener"><button class="btn-open" title="Open site">↗</button></a>
+            <button class="btn-del" onclick="deleteSite(${site.id})" title="Delete">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    render();
+  </script>
+</body>
+</html>
