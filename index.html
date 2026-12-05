@@ -3,125 +3,394 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>On-Demand Service Waker</title>
+  <title>StartAwake</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --primary: #3b82f6;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --danger: #ef4444;
+      --bg: #09090b;
+      --grid-line: rgba(255, 255, 255, 0.055);
+      --grid-major: rgba(250, 204, 21, 0.06);
+      --panel: rgba(24, 24, 27, 0.72);
+      --yellow: #facc15;
+      --yellow-dim: rgba(250, 204, 21, 0.14);
+      --red: #ef4444;
+      --red-dim: rgba(239, 68, 68, 0.14);
+      --text: #fafafa;
+      --muted: #71717a;
     }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to right, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px);
+      background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
       color: var(--text);
-      max-width: 600px;
-      margin: 2rem auto;
-      padding: 0 1rem;
+      font-family: 'JetBrains Mono', monospace;
+      display: flex;
+      justify-content: center;
+      padding: 1.25rem 1rem 3rem;
     }
-    .header {
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* Top utility bar matching calculator header */
+    .top-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 1.5rem;
     }
-    .add-form {
+
+    .brand {
       display: flex;
-      gap: 0.5rem;
-      margin-bottom: 1.5rem;
-      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
     }
-    input {
-      background: var(--card);
-      border: 1px solid #334155;
+
+    .brand-title {
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.35rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
       color: var(--text);
-      padding: 0.6rem 0.8rem;
-      border-radius: 6px;
-      flex: 1;
-      min-width: 140px;
     }
-    button {
-      background: var(--primary);
-      color: white;
-      border: none;
-      padding: 0.6rem 1rem;
-      border-radius: 6px;
+
+    .brand-title span {
+      color: var(--yellow);
+    }
+
+    .pill-toggle {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--yellow);
+      color: var(--yellow);
+      background: var(--yellow-dim);
       cursor: pointer;
-      font-weight: 600;
-      transition: opacity 0.2s;
+      text-transform: uppercase;
     }
-    button:hover:not(:disabled) { opacity: 0.9; }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    .grid {
+
+    /* Hero outlined blueprint display */
+    .hero-display {
+      position: relative;
+      padding: 1rem 0.5rem 0.5rem;
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
-    }
-    .site-card {
-      background: var(--card);
-      padding: 1rem;
-      border-radius: 8px;
-      display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 0.75rem;
-      border: 1px solid #334155;
+      justify-content: center;
+      min-height: 155px;
     }
-    .site-info {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      overflow: hidden;
-      flex: 1;
+
+    .mode-tag {
+      align-self: flex-start;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+      margin-bottom: -0.5rem;
     }
-    .site-name { font-weight: 600; font-size: 1.05rem; }
-    .site-url { color: var(--muted); font-size: 0.8rem; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
-    .actions { display: flex; gap: 0.5rem; align-items: center; flex-shrink: 0; }
-    .status-badge {
+
+    .hollow-readout {
+      font-family: 'Oswald', sans-serif;
+      font-size: 6.2rem;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.04em;
+      color: transparent;
+      -webkit-text-stroke: 1.75px rgba(250, 204, 21, 0.45);
+      user-select: none;
+      transition: all 0.25s ease;
+    }
+
+    .hollow-readout.is-waking {
+      -webkit-text-stroke: 2px var(--yellow);
+      text-shadow: 0 0 24px rgba(250, 204, 21, 0.22);
+    }
+
+    .hollow-readout.is-awake {
+      -webkit-text-stroke: 2px var(--red);
+      text-shadow: 0 0 24px rgba(239, 68, 68, 0.25);
+    }
+
+    .hero-sub {
+      margin-top: 0.45rem;
       font-size: 0.75rem;
-      padding: 0.25rem 0.5rem;
-      border-radius: 4px;
-      background: #334155;
       color: var(--muted);
-      min-width: 72px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
       text-align: center;
     }
-    .status-waking { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
-    .status-awake { background: rgba(16, 185, 129, 0.2); color: var(--success); }
-    .btn-del { background: transparent; color: var(--danger); padding: 0.4rem; }
-    .btn-open { background: #334155; font-size: 0.85rem; }
+
+    /* Rounded translucent dock like scientific function bar */
+    .dock-bar {
+      background: var(--panel);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .dock-handle {
+      width: 28px;
+      height: 3px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.2);
+      margin: -0.25rem auto 0.2rem;
+    }
+
+    .add-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    input {
+      width: 100%;
+      background: rgba(9, 9, 11, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 0.6rem 0.75rem;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--yellow);
+    }
+
+    .btn-add {
+      background: var(--yellow);
+      color: #09090b;
+      border: none;
+      border-radius: 10px;
+      padding: 0 1rem;
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .btn-add:active {
+      transform: scale(0.97);
+    }
+
+    /* Keypad-style grid of service triggers */
+    .keypad-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      margin-top: 0.25rem;
+    }
+
+    .key-row {
+      display: grid;
+      grid-template-columns: 54px 1fr auto auto;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.65rem 0.5rem;
+      border-radius: 14px;
+      transition: background 0.15s ease;
+    }
+
+    .key-row:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .key-index {
+      font-family: 'Oswald', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      text-align: center;
+      color: var(--text);
+      line-height: 1;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .key-row.waking .key-index {
+      color: var(--yellow);
+    }
+
+    .key-row.awake .key-index {
+      color: var(--red);
+    }
+
+    .key-meta {
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .key-name {
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .key-status {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    .key-row.waking .key-status {
+      color: var(--yellow);
+    }
+
+    .key-row.awake .key-status {
+      color: var(--red);
+    }
+
+    /* Operator-style action buttons (yellow & red) */
+    .op-btn {
+      background: transparent;
+      border: none;
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 0.45rem 0.65rem;
+      border-radius: 10px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .op-btn:active {
+      transform: scale(0.93);
+    }
+
+    .op-wake {
+      color: var(--yellow);
+    }
+
+    .op-wake:hover {
+      background: var(--yellow-dim);
+    }
+
+    .op-wake:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .op-open {
+      color: var(--text);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .op-open:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .op-del {
+      color: var(--red);
+      font-size: 1rem;
+    }
+
+    .op-del:hover {
+      background: var(--red-dim);
+    }
+
+    .empty-hint {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      padding: 2rem 1rem;
+      border: 1px dashed rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+    }
   </style>
 </head>
 <body>
+  <div class="app">
+    <!-- Header -->
+    <div class="top-bar">
+      <div class="brand">
+        <div class="brand-title">START<span>AWAKE</span></div>
+      </div>
+      <button class="pill-toggle" onclick="toggleAddBar()" id="toggleBtn">+ LINK</button>
+    </div>
 
-  <div class="header">
-    <h2>⚡ On-Demand Waker</h2>
+    <!-- Outlined Blueprint Display -->
+    <div class="hero-display">
+      <div class="mode-tag" id="modeTag">ON-DEMAND</div>
+      <div class="hollow-readout" id="heroReadout">00</div>
+      <div class="hero-sub" id="heroSub">TAP ANY SERVICE TO WAKE IN BACKGROUND</div>
+    </div>
+
+    <!-- Translucent Dock Bar -->
+    <form class="dock-bar" id="addDock" onsubmit="addSite(event)">
+      <div class="dock-handle"></div>
+      <div class="add-row">
+        <input type="text" id="siteName" placeholder="NAME (E.G. SHOWFEB)" required>
+      </div>
+      <div class="add-row">
+        <input type="url" id="siteUrl" placeholder="https://your-app.onrender.com" required>
+        <button type="submit" class="btn-add">ADD</button>
+      </div>
+    </form>
+
+    <!-- Keypad List -->
+    <div class="keypad-grid" id="siteList"></div>
   </div>
 
-  <form class="add-form" onsubmit="addSite(event)">
-    <input type="text" id="siteName" placeholder="Name (e.g. Render Addon)" required>
-    <input type="url" id="siteUrl" placeholder="https://your-app.onrender.com" required>
-    <button type="submit">Add</button>
-  </form>
-
-  <div class="grid" id="siteList"></div>
-
   <script>
-    let sites = JSON.parse(localStorage.getItem('ondemand_sites')) || [];
+    let sites = JSON.parse(localStorage.getItem('startawake_sites')) || [];
+    let activeTimers = {};
 
     function save() {
-      localStorage.setItem('ondemand_sites', JSON.stringify(sites));
+      localStorage.setItem('startawake_sites', JSON.stringify(sites));
       render();
+    }
+
+    function toggleAddBar() {
+      const dock = document.getElementById('addDock');
+      const isHidden = dock.style.display === 'none';
+      dock.style.display = isHidden ? 'flex' : 'none';
     }
 
     function addSite(e) {
       e.preventDefault();
       const name = document.getElementById('siteName').value.trim();
       const url = document.getElementById('siteUrl').value.trim();
+      if (!name || !url) return;
       sites.push({ id: Date.now(), name, url });
       document.getElementById('siteName').value = '';
       document.getElementById('siteUrl').value = '';
@@ -129,35 +398,54 @@
     }
 
     function deleteSite(id) {
+      if (activeTimers[id]) clearInterval(activeTimers[id]);
       sites = sites.filter(s => s.id !== id);
       save();
     }
 
+    function updateHero(text, stateClass, subtitle) {
+      const readout = document.getElementById('heroReadout');
+      const sub = document.getElementById('heroSub');
+      readout.textContent = text;
+      readout.className = 'hollow-readout ' + (stateClass || '');
+      sub.textContent = subtitle;
+    }
+
     async function wakeSite(id) {
       const site = sites.find(s => s.id === id);
-      const badge = document.getElementById(`status-${id}`);
+      if (!site) return;
+
+      const row = document.getElementById(`row-${id}`);
+      const statusEl = document.getElementById(`status-${id}`);
       const btn = document.getElementById(`btn-${id}`);
 
-      const start = Date.now();
-      badge.textContent = '0s / ~30s';
-      badge.className = 'status-badge status-waking';
-      btn.disabled = true;
+      if (activeTimers[id]) clearInterval(activeTimers[id]);
 
-      const timer = setInterval(() => {
+      const start = Date.now();
+      row.className = 'key-row waking';
+      btn.disabled = true;
+      statusEl.textContent = 'WAKING · 0S / ~30S';
+      updateHero('00S', 'is-waking', `WAKING ${site.name.toUpperCase()}...`);
+
+      activeTimers[id] = setInterval(() => {
         const elapsed = Math.floor((Date.now() - start) / 1000);
-        badge.textContent = `${elapsed}s / ~30s`;
+        const padded = String(elapsed).padStart(2, '0') + 'S';
+        statusEl.textContent = `WAKING · ${elapsed}S / ~30S`;
+        updateHero(padded, 'is-waking', `WAKING ${site.name.toUpperCase()}...`);
       }, 1000);
 
       try {
         await fetch(site.url, { mode: 'no-cors', cache: 'no-store' });
-        clearInterval(timer);
+        clearInterval(activeTimers[id]);
         const sec = ((Date.now() - start) / 1000).toFixed(1);
-        badge.textContent = `Awake (${sec}s)`;
-        badge.className = 'status-badge status-awake';
+        row.className = 'key-row awake';
+        statusEl.textContent = `AWAKE IN ${sec}S`;
+        updateHero('LIVE', 'is-awake', `${site.name.toUpperCase()} RESPONDED IN ${sec}S`);
       } catch (err) {
-        clearInterval(timer);
-        badge.textContent = 'Check URL';
-        badge.className = 'status-badge';
+        clearInterval(activeTimers[id]);
+        row.className = 'key-row';
+        statusEl.textContent = 'UNREACHABLE · CHECK URL';
+        updateHero('ERR', '', `FAILED TO REACH ${site.name.toUpperCase()}`);
       } finally {
         btn.disabled = false;
       }
@@ -165,17 +453,27 @@
 
     function render() {
       const list = document.getElementById('siteList');
-      list.innerHTML = sites.map(site => `
-        <div class="site-card">
-          <div class="site-info">
-            <span class="site-name">${site.name}</span>
-            <span class="site-url">${site.url}</span>
+      const readout = document.getElementById('heroReadout');
+      if (!Object.keys(activeTimers).length && readout.textContent === '00') {
+        readout.textContent = String(sites.length).padStart(2, '0');
+      }
+
+      if (sites.length === 0) {
+        list.innerHTML = `<div class="empty-hint">NO LINKS ADDED YET · ADD YOUR RENDER URL ABOVE</div>`;
+        return;
+      }
+
+      list.innerHTML = sites.map((site, idx) => `
+        <div class="key-row" id="row-${site.id}">
+          <div class="key-index" onclick="wakeSite(${site.id})">${idx + 1}</div>
+          <div class="key-meta" onclick="wakeSite(${site.id})">
+            <div class="key-name">${site.name}</div>
+            <div class="key-status" id="status-${site.id}">SLEEPING · TAP TO WAKE</div>
           </div>
-          <div class="actions">
-            <span id="status-${site.id}" class="status-badge">Sleeping</span>
-            <button id="btn-${site.id}" onclick="wakeSite(${site.id})">Wake</button>
-            <a href="${site.url}" target="_blank" rel="noopener"><button class="btn-open" title="Open site">↗</button></a>
-            <button class="btn-del" onclick="deleteSite(${site.id})" title="Delete">✕</button>
+          <button class="op-btn op-wake" id="btn-${site.id}" onclick="wakeSite(${site.id})">WAKE</button>
+          <div style="display:flex; align-items:center;">
+            <a class="op-btn op-open" href="${site.url}" target="_blank" rel="noopener" title="Open Site">↗</a>
+            <button class="op-btn op-del" onclick="deleteSite(${site.id})" title="Delete">✕</button>
           </div>
         </div>
       `).join('');
